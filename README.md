@@ -225,12 +225,12 @@ docker volume ls --filter label=com.docker.compose.project=wazuh
 4. Compare the target release's upstream `single-node/config` files with local configuration. Merge changes deliberately; do not overwrite local rules, credentials, or certificates.
 5. Apply the upgrade and verify health:
 
-```bash
+   ```bash
    docker compose pull
    docker compose up -d
    docker compose ps
    docker compose logs --tail=200
-```
+   ```
 
 `pull_policy: always` checks for updated image content when services are created. Explicit version pins remain important for repeatable upgrades and rollback planning.
 
