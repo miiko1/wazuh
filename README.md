@@ -8,6 +8,8 @@ The container images default to **Wazuh 4.14.9**. The stack includes persistent 
 >
 > **Security:** the quick-start values below are Wazuh's public upstream demo credentials. Use them only for a disposable local evaluation. Complete [Change the default credentials](#change-the-default-credentials) before a production or shared deployment.
 
+**On the homelab estate** this stack is the intended Wazuh deployment on the Docker host (192.168.1.50): Caddy fronts the loopback-bound dashboard at `wazuh.miikonet.net` → `https://192.168.1.50:8443` (skip-verify, self-signed certs). As of 2026-12-23 no Wazuh containers are running on that host — the Dockhand stack directory there currently holds a clone of upstream `wazuh/wazuh-docker`, not this repo — so deploy this repo's stack explicitly (bootstrap below, then `docker compose up -d`) before pointing agents at it.
+
 ## Contents
 
 - [Stack overview](#stack-overview)
@@ -34,6 +36,23 @@ The container images default to **Wazuh 4.14.9**. The stack includes persistent 
 | `wazuh.dashboard` | Web interface for monitoring, search, and administration | `https://127.0.0.1:8443` |
 
 The manager and dashboard attach to both the `edge` and `data` networks. The indexer attaches only to the internal `data` network. Container state and application data are stored in named Docker volumes.
+
+```
+                    host
+ 1514/tcp ──┐  agent events
+ 1515/tcp ──┤  agent enrollment          ┌─────────────────────────────┐
+  514/udp ──┼──────────────────────────► │ wazuh.manager ──┐           │
+ 55000/tcp ─┤  API (loopback bind)       │ wazuh.dashboard │           │
+  8443/tcp ─┘  dashboard (loopback bind) └───┬─────────────┴───────┐   │
+                                             │ edge net            │   │
+                                     ┌───────▼───────┐    ┌────────▼─┐ │
+                                     │ wazuh.indexer │◄───│ (both)   │ │
+                                     │  (internal    │    └──────────┘ │
+                                     │   data net)   │                 │
+                                     └───────────────┘                 │
+   volumes: manager state x9, filebeat x2, indexer data, dashboard x2  │
+   config/ (bind, ro): TLS certs + cluster/indexer/dashboard configs   ─┘
+```
 
 Additional defaults include automatic container restart, `no-new-privileges`, bounded local logs, startup dependency checks, and CPU, memory, and PID limits.
 
@@ -134,7 +153,7 @@ Protect all private keys and never commit generated certificates. Regenerating c
 
 ### 4. Configure secrets and endpoints
 
-For a **disposable local evaluation only**, create `.env` in the repository root with the following values:
+Create `.env` in the repository root (`.env.example` lists every variable with its default) and set the passwords. For a **disposable local evaluation only**, use:
 
 ```dotenv
 # Public upstream demo credentials. Do not use for production or shared systems.
